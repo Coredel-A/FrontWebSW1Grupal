@@ -29,6 +29,7 @@ import Pacientes from "./pages/medico/Pacientes";
 import PacienteForm from "./pages/medico/PacienteForm";
 import PacienteDetalle from "./pages/medico/PacienteDetalle";
 import RecetaForm from "./pages/medico/RecetaForm";
+import Scanner from "./pages/farmacia/Scanner";
 import ProximoSprint from "./pages/common/ProximoSprint";
 
 export default function App() {
@@ -63,11 +64,8 @@ export default function App() {
             </Route>
 
             {/* ================= FARMACÉUTICO (Sprint posterior) ================= */}
-            <Route element={<ProtectedRoute rolesPermitidos={["farmaceutico"]} />}>
-              <Route
-                path="/farmacia/scanner"
-                element={<ProximoSprint titulo="Farmacia · Escáner de recetas" detalle="La dispensación y verificación por QR se implementa en el Sprint 3." />}
-              />
+            <Route element={<ProtectedRoute rolesPermitidos={["farmaceutico", "administrador"]} />}>
+              <Route path="/farmacia/scanner" element={<Scanner />} />
             </Route>
 
             {/* ================= PACIENTE (Sprint posterior) ================= */}

@@ -71,6 +71,16 @@ export const recetasApi = {
     return response.data;
   },
 
+  emitir: async (id: number): Promise<RecetaOut> => {
+    const response = await api.post<RecetaOut>(`/recetas/${id}/emitir`);
+    return response.data;
+  },
+
+  anular: async (id: number): Promise<RecetaOut> => {
+    const response = await api.patch<RecetaOut>(`/recetas/${id}/anular`);
+    return response.data;
+  },
+
   // Abre el PDF de la receta en una pestaña nueva (descarga autenticada vía blob)
   abrirPdf: async (id: number): Promise<void> => {
     const response = await api.get(`/recetas/${id}/pdf`, { responseType: "blob" });

@@ -34,6 +34,7 @@ export default function RecetaForm() {
   const [guardando, setGuardando] = useState(false);
   const [validacion, setValidacion] = useState<ValidacionOut | null>(null);
   const [validando, setValidando] = useState(false);
+  const [emitiendo, setEmitiendo] = useState(false);
 
   // Sub-formulario para agregar un medicamento
   const [selMed, setSelMed] = useState<number | "">("");
@@ -128,6 +129,33 @@ export default function RecetaForm() {
       else setError(err.response?.data?.detail || "No se pudo ejecutar la validación con IA.");
     } finally {
       setValidando(false);
+    }
+  };
+
+  const emitirReceta = async () => {
+    if (!recetaCreada) return;
+    setError(null);
+    setEmitiendo(true);
+    try {
+      const r = await recetasApi.emitir(recetaCreada.id_receta);
+      setRecetaCreada(r);
+    } catch (err: any) {
+      const code = err.response?.status;
+      if (code === 503) setError("La red blockchain no está disponible. Intenta de nuevo.");
+      else setError(err.response?.data?.detail || "No se pudo emitir la receta.");
+    } finally {
+      setEmitiendo(false);
+    }
+  };
+
+  const anularReceta = async () => {
+    if (!recetaCreada || !window.confirm("¿Anular esta receta? No podrá dispensarse.")) return;
+    setError(null);
+    try {
+      const r = await recetasApi.anular(recetaCreada.id_receta);
+      setRecetaCreada(r);
+    } catch (err: any) {
+      setError(err.response?.data?.detail || "No se pudo anular la receta.");
     }
   };
 
@@ -289,6 +317,50 @@ export default function RecetaForm() {
         </div>
       )}
       {validacion && <ValidacionResultado validacion={validacion} />}
+
+      {/* Emisión / Anulación (Sprint 3) */}
+      {recetaCreada && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+          {recetaCreada.estado === "borrador" && (
+            <>
+              <span className="text-sm text-gray-500">
+                {!validacion
+                  ? "Valida la receta con IA antes de emitirla."
+                  : (validacion.nivel_riesgo ?? 0) >= 3
+                  ? "⛔ Nivel 3: corrige el medicamento y vuelve a validar para poder emitir."
+                  : "Lista para emitir: se anclará en blockchain con QR y hash."}
+              </span>
+              <button
+                onClick={emitirReceta}
+                disabled={emitiendo || !validacion || (validacion.nivel_riesgo ?? 0) >= 3}
+                className="rounded-xl bg-green-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {emitiendo ? "Emitiendo…" : "✅ Aprobar y Emitir"}
+              </button>
+            </>
+          )}
+
+          {recetaCreada.estado === "validada" && (
+            <>
+              <span className="rounded-full bg-green-50 px-3 py-1 text-sm font-medium text-green-700 dark:bg-green-950/30 dark:text-green-400">
+                🔗 Emitida y registrada en blockchain
+              </span>
+              <button
+                onClick={anularReceta}
+                className="rounded-xl border border-red-300 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-950/20"
+              >
+                Anular receta
+              </button>
+            </>
+          )}
+
+          {recetaCreada.estado === "anulada" && (
+            <span className="rounded-full bg-red-50 px-3 py-1 text-sm font-medium text-red-700 dark:bg-red-950/30 dark:text-red-400">
+              🚫 Receta anulada
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
