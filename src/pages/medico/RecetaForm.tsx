@@ -3,6 +3,9 @@ import { useNavigate, useParams } from "react-router";
 import { pacientesApi, PacienteOut, DiagnosticoOut } from "../../api/pacientesApi";
 import { medicamentosApi, MedicamentoOut } from "../../api/medicamentosApi";
 import { recetasApi, RecetaOut } from "../../api/recetasApi";
+import { validacionesApi, ValidacionOut } from "../../api/validacionesApi";
+import AudioRecorder from "./AudioRecorder";
+import ValidacionResultado from "./ValidacionResultado";
 
 interface ItemLocal {
   id_medicamento: number;
@@ -29,6 +32,8 @@ export default function RecetaForm() {
   const [recetaCreada, setRecetaCreada] = useState<RecetaOut | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
+  const [validacion, setValidacion] = useState<ValidacionOut | null>(null);
+  const [validando, setValidando] = useState(false);
 
   // Sub-formulario para agregar un medicamento
   const [selMed, setSelMed] = useState<number | "">("");
@@ -104,6 +109,25 @@ export default function RecetaForm() {
       setError(err.response?.data?.detail || "No se pudo crear la receta.");
     } finally {
       setGuardando(false);
+    }
+  };
+
+  const validarIA = async () => {
+    if (!recetaCreada) return;
+    setError(null);
+    setValidando(true);
+    setValidacion(null);
+    try {
+      const v = await validacionesApi.validar(recetaCreada.id_receta);
+      setValidacion(v);
+    } catch (err: any) {
+      const code = err.response?.status;
+      if (code === 503) setError("El servicio de IA (Ollama) no está disponible en este momento.");
+      else if (code === 504) setError("La IA tardó demasiado en responder. Vuelve a intentarlo.");
+      else if (code === 502) setError("La IA devolvió una respuesta no válida. Vuelve a intentarlo.");
+      else setError(err.response?.data?.detail || "No se pudo ejecutar la validación con IA.");
+    } finally {
+      setValidando(false);
     }
   };
 
@@ -226,13 +250,6 @@ export default function RecetaForm() {
 
       {/* Barra de acciones */}
       <div className="flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-        <button
-          disabled
-          title="La validación con IA se habilita en el Sprint 2"
-          className="cursor-not-allowed rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-400 dark:border-gray-700"
-        >
-          🧠 Validar con IA (Sprint 2)
-        </button>
         {!recetaCreada ? (
           <button
             onClick={crearReceta}
@@ -244,8 +261,15 @@ export default function RecetaForm() {
         ) : (
           <>
             <span className="rounded-full bg-green-50 px-3 py-1 text-sm font-medium text-green-700 dark:bg-green-950/30 dark:text-green-400">
-              ✅ Receta #{recetaCreada.id_receta} creada (borrador)
+              ✅ Receta #{recetaCreada.id_receta} (borrador)
             </span>
+            <button
+              onClick={validarIA}
+              disabled={validando}
+              className="rounded-xl bg-purple-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-purple-700 disabled:opacity-50"
+            >
+              {validando ? "🧠 Validando con IA…" : validacion ? "🧠 Re-validar con IA" : "🧠 Validar con IA"}
+            </button>
             <button
               onClick={() => recetasApi.abrirPdf(recetaCreada.id_receta)}
               className="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-700"
@@ -255,6 +279,16 @@ export default function RecetaForm() {
           </>
         )}
       </div>
+
+      {/* Audio + resultado de validación (disponibles una vez creada la receta) */}
+      {recetaCreada && <AudioRecorder idReceta={recetaCreada.id_receta} />}
+
+      {validando && (
+        <div className="rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-500 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+          ⏳ Ejecutando la validación clínica con IA… La primera vez puede tardar más mientras el modelo se carga en memoria.
+        </div>
+      )}
+      {validacion && <ValidacionResultado validacion={validacion} />}
     </div>
   );
 }
