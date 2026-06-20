@@ -9,6 +9,7 @@ import {
   HorizontaLDots,
   ListIcon,
   PageIcon,
+  TableIcon,
   UserCircleIcon,
 } from "../icons";
 import { useSidebar } from "../context/SidebarContext";
@@ -28,6 +29,7 @@ const mainNavItems: NavItem[] = [
   { icon: <GridIcon />, name: "Panel", path: "/admin/panel", roles: ["administrador"] },
   { icon: <UserCircleIcon />, name: "Gestión de Usuarios", path: "/admin/usuarios", roles: ["administrador"] },
   { icon: <ListIcon />, name: "Catálogo de Medicamentos", path: "/admin/medicamentos", roles: ["administrador"] },
+  { icon: <TableIcon />, name: "Auditoría y Reportes", path: "/admin/auditoria", roles: ["administrador"] },
   // Médico
   { icon: <GridIcon />, name: "Pacientes", path: "/medico/pacientes", roles: ["medico"] },
   // Farmacéutico (Sprint posterior)

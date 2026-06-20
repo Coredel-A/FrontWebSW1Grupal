@@ -25,12 +25,13 @@ import RootRedirect from "./components/common/RootRedirect";
 import CambiarPassword from "./pages/auth/CambiarPassword";
 import Usuarios from "./pages/admin/Usuarios";
 import Medicamentos from "./pages/admin/Medicamentos";
+import Auditoria from "./pages/admin/Auditoria";
 import Pacientes from "./pages/medico/Pacientes";
 import PacienteForm from "./pages/medico/PacienteForm";
 import PacienteDetalle from "./pages/medico/PacienteDetalle";
 import RecetaForm from "./pages/medico/RecetaForm";
 import Scanner from "./pages/farmacia/Scanner";
-import ProximoSprint from "./pages/common/ProximoSprint";
+import Portal from "./pages/paciente/Portal";
 
 export default function App() {
   return (
@@ -52,6 +53,7 @@ export default function App() {
               <Route path="/admin/panel" element={<Home />} />
               <Route path="/admin/usuarios" element={<Usuarios />} />
               <Route path="/admin/medicamentos" element={<Medicamentos />} />
+              <Route path="/admin/auditoria" element={<Auditoria />} />
             </Route>
 
             {/* ================= MÉDICO ================= */}
@@ -70,10 +72,7 @@ export default function App() {
 
             {/* ================= PACIENTE (Sprint posterior) ================= */}
             <Route element={<ProtectedRoute rolesPermitidos={["paciente"]} />}>
-              <Route
-                path="/paciente/portal"
-                element={<ProximoSprint titulo="Portal del Paciente" detalle="El portal y el chatbot del paciente se implementan en un sprint posterior." />}
-              />
+              <Route path="/paciente/portal" element={<Portal />} />
             </Route>
 
             {/* UI Elements y Charts de la plantilla */}
