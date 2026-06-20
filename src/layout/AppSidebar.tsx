@@ -4,16 +4,11 @@ import { useAuth } from "../hooks/useAuth"; // Hook global para control de roles
 
 // Iconos importados de la plantilla
 import {
-  BoxCubeIcon,
-  CalenderIcon,
   ChevronDownIcon,
   GridIcon,
   HorizontaLDots,
   ListIcon,
   PageIcon,
-  PieChartIcon,
-  PlugInIcon,
-  TableIcon,
   UserCircleIcon,
 } from "../icons";
 import { useSidebar } from "../context/SidebarContext";
@@ -27,52 +22,22 @@ type NavItem = {
   roles?: string[]; // Roles permitidos para ver esta opción institucional
 };
 
-// 1. MENÚ PRINCIPAL: Módulos Clínicos y de Inteligencia Artificial (RAG)
+// 1. MÓDULOS ASISTENCIALES Y DE GESTIÓN (filtrados por rol)
 const mainNavItems: NavItem[] = [
-  {
-    icon: <GridIcon />,
-    name: "Panel de Control",
-    path: "/",
-    roles: ["administrador", "personal_clinico"],
-  },
-  {
-    icon: <PageIcon />,
-    name: "Asistente IA (RAG)",
-    path: "/ai-chat",
-    roles: ["administrador", "personal_clinico"],
-  },
-  {
-    icon: <ListIcon />,
-    name: "Base de Conocimientos",
-    subItems: [
-      { name: "Historiales Clínicos", path: "/knowledge/historiales" },
-      { name: "Guías Farmacológicas", path: "/knowledge/guias" },
-    ],
-    roles: ["administrador", "personal_clinico"],
-  },
+  // Administrador
+  { icon: <GridIcon />, name: "Panel", path: "/admin/panel", roles: ["administrador"] },
+  { icon: <UserCircleIcon />, name: "Gestión de Usuarios", path: "/admin/usuarios", roles: ["administrador"] },
+  { icon: <ListIcon />, name: "Catálogo de Medicamentos", path: "/admin/medicamentos", roles: ["administrador"] },
+  // Médico
+  { icon: <GridIcon />, name: "Pacientes", path: "/medico/pacientes", roles: ["medico"] },
+  // Farmacéutico (Sprint posterior)
+  { icon: <PageIcon />, name: "Farmacia", path: "/farmacia/scanner", roles: ["farmaceutico"] },
+  // Paciente (Sprint posterior)
+  { icon: <PageIcon />, name: "Mi Portal", path: "/paciente/portal", roles: ["paciente"] },
 ];
 
-// 2. MENÚ SECUNDARIO: Monitoreo de Infraestructura y Gestión de Personal
-const infrastructureNavItems: NavItem[] = [
-  {
-    icon: <PieChartIcon />,
-    name: "Métricas de Servidor",
-    path: "/server-metrics",
-    roles: ["administrador"], // Exclusivo para el Administrador de Sistemas del Hospital
-  },
-  {
-    icon: <UserCircleIcon />,
-    name: "Gestión Clínicos",
-    path: "/users-management",
-    roles: ["administrador"], // Exclusivo para gestionar cuentas médicas
-  },
-  {
-    icon: <TableIcon />,
-    name: "Auditoría de Consultas",
-    path: "/audit-logs",
-    roles: ["administrador"], // Registros inmutables de acceso a la IA
-  },
-];
+// 2. MENÚ SECUNDARIO (se irá poblando en sprints posteriores: auditoría, métricas, IA)
+const infrastructureNavItems: NavItem[] = [];
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();

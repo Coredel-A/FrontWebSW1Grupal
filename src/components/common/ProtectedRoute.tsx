@@ -1,5 +1,6 @@
-import { Navigate, Outlet } from "react-router"; // Usando react-router de la plantilla
+import { Navigate, Outlet } from "react-router";
 import { useAuth } from "../../hooks/useAuth";
+import { dashboardPathForRole } from "../../utils/roles";
 
 interface ProtectedRouteProps {
   rolesPermitidos?: string[];
@@ -8,7 +9,7 @@ interface ProtectedRouteProps {
 export default function ProtectedRoute({ rolesPermitidos }: ProtectedRouteProps) {
   const { user, isAuthenticated, loading } = useAuth();
 
-  // 1. Mientras el contexto está descifrando el JWT en el localStorage, mostramos pantalla de carga
+  // 1. Mientras el contexto descifra el JWT del localStorage, pantalla de carga
   if (loading) {
     return (
       <div className="flex items-center justify-center w-screen h-screen bg-white dark:bg-gray-900">
@@ -17,17 +18,16 @@ export default function ProtectedRoute({ rolesPermitidos }: ProtectedRouteProps)
     );
   }
 
-  // 2. Si el usuario no está autenticado, lo redirigimos directo al login
+  // 2. Sin sesión -> al login
   if (!isAuthenticated || !user) {
-    return <Navigate to="/signin" replace />;
+    return <Navigate to="/login" replace />;
   }
 
-  // 3. Si la ruta requiere roles específicos y el rol del usuario no está en la lista, bloqueamos
+  // 3. Rol sin permiso -> lo devolvemos a su propio panel
   if (rolesPermitidos && !rolesPermitidos.includes(user.rol)) {
-    // Redirigimos a una página de no autorizado o al home de forma segura
-    return <Navigate to="/blank" replace />; 
+    return <Navigate to={dashboardPathForRole(user.rol)} replace />;
   }
 
-  // 4. Si pasa todos los filtros, permitimos que se renderice la ruta hija
+  // 4. Autorizado -> renderiza la ruta hija
   return <Outlet />;
 }

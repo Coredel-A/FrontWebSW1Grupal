@@ -39,13 +39,18 @@ export default function SignInForm() {
         password: password,
       });
 
-      const { access_token } = response.data;
+      const { access_token, requiere_cambio_password } = response.data;
 
       // Almacenamos el token e inicializamos el estado global
       login(access_token);
 
-      // Redireccionamos a la raíz del dashboard
-      navigate("/");
+      // Si es el primer ingreso forzamos el cambio de contraseña; si no, la ruta "/"
+      // redirige automáticamente al panel del rol (RootRedirect).
+      if (requiere_cambio_password) {
+        navigate("/cambiar-password");
+      } else {
+        navigate("/");
+      }
     } catch (err: any) {
       if (err.response && err.response.status === 401) {
         setError("El correo electrónico o la contraseña son incorrectos.");

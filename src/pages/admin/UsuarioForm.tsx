@@ -7,225 +7,179 @@ interface UsuarioFormProps {
   onSuccess: () => void;
 }
 
+const inputCls =
+  "w-full rounded-xl border border-gray-300 bg-transparent px-4 py-2.5 text-sm outline-none focus:border-brand-500 dark:border-gray-700 dark:text-white disabled:bg-gray-100 dark:disabled:bg-gray-800";
+
 const UsuarioForm: React.FC<UsuarioFormProps> = ({ usuario, onClose, onSuccess }) => {
   const isEditing = !!usuario;
 
-  // Estados del Formulario
   const [nombre, setNombre] = useState("");
   const [apellido, setApellido] = useState("");
   const [correo, setCorreo] = useState("");
   const [password, setPassword] = useState("");
-  const [idRol, setIdRol] = useState<number>(0); // Inicializa en 0 hasta cargar los datos de la base de datos
-  
-  // 💡 Estado para almacenar los roles cargados dinámicamente desde Postgres
+  const [idRol, setIdRol] = useState<number>(0);
+  const [numeroLicencia, setNumeroLicencia] = useState("");
+  const [ciPaciente, setCiPaciente] = useState("");
+
   const [roles, setRoles] = useState<RolOut[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // 1. Cargar los roles reales de la Base de Datos al abrir el modal (A-19)
+  // Cargar roles reales de la BD al abrir el modal
   useEffect(() => {
-    const cargarRolesInstitucionales = async () => {
-      try {
-        const rolesBD = await usuariosApi.getRoles();
+    usuariosApi
+      .getRoles()
+      .then((rolesBD) => {
         setRoles(rolesBD);
-        
-        // Si no estamos editando, preselecciona el primer rol que retorne la lista
-        if (!isEditing && rolesBD.length > 0) {
-          setIdRol(rolesBD[0].id);
-        }
-      } catch (error) {
-        console.error("Error al mapear roles desde Postgres:", error);
-        setErrorMsg("No se pudieron cargar los roles institucionales del servidor.");
-      }
-    };
-
-    cargarRolesInstitucionales();
+        if (!isEditing && rolesBD.length > 0) setIdRol(rolesBD[0].id_rol);
+      })
+      .catch(() => setErrorMsg("No se pudieron cargar los roles institucionales."));
   }, [isEditing]);
 
-  // 2. Cargar datos si estamos en modo Edición
+  // Cargar datos en modo edición
   useEffect(() => {
     if (usuario) {
       setNombre(usuario.nombre);
       setApellido(usuario.apellido);
       setCorreo(usuario.correo);
-      setIdRol(usuario.id_rol);
+      setIdRol(usuario.rol.id_rol);
+      setNumeroLicencia(usuario.numero_licencia || "");
     }
   }, [usuario]);
+
+  const rolSeleccionado = roles.find((r) => r.id_rol === idRol)?.nombre || "";
+  const requiereLicencia = rolSeleccionado === "medico" || rolSeleccionado === "farmaceutico";
+  const esPaciente = rolSeleccionado === "paciente";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
-    // Validaciones básicas del lado del cliente
     if (!nombre.trim() || !apellido.trim() || !correo.trim()) {
-      setErrorMsg("Por favor, complete todos los campos obligatorios (*).");
+      setErrorMsg("Completa los campos obligatorios (*).");
       return;
     }
-
     if (!isEditing && !password.trim()) {
       setErrorMsg("La contraseña es obligatoria para nuevos registros.");
       return;
     }
+    if (requiereLicencia && !numeroLicencia.trim()) {
+      setErrorMsg("El número de licencia es obligatorio para médicos y farmacéuticos.");
+      return;
+    }
+    if (!isEditing && esPaciente && !ciPaciente.trim()) {
+      setErrorMsg("Debes indicar el CI del paciente a vincular.");
+      return;
+    }
 
     setIsSubmitting(true);
-
     try {
       if (isEditing) {
-        // A-16: Estructura de actualización (Pydantic: UsuarioUpdate)
         const updateData: UsuarioUpdate = {
           nombre: nombre.trim(),
           apellido: apellido.trim(),
-          id_rol: idRol,
+          numero_licencia: requiereLicencia ? numeroLicencia.trim() : undefined,
         };
-        await usuariosApi.update(usuario.id, updateData);
+        await usuariosApi.update(usuario!.id_usuario, updateData);
       } else {
-        // A-15: Estructura de creación (Pydantic: UsuarioCreate)
         const createData: UsuarioCreate = {
           nombre: nombre.trim(),
           apellido: apellido.trim(),
           correo: correo.trim().toLowerCase(),
-          password: password,
+          password,
           id_rol: idRol,
-          // El número de licencia ya no se envía, ¡el Backend lo genera solo!
+          numero_licencia: requiereLicencia ? numeroLicencia.trim() : undefined,
+          ci_paciente: esPaciente ? ciPaciente.trim() : undefined,
         };
         await usuariosApi.create(createData);
       }
-      
-      onSuccess(); // Notifica al componente padre para refrescar la tabla y cerrar el modal
+      onSuccess();
     } catch (error: any) {
-      console.error("Error en la operación de usuarios:", error);
-      // Capturar respuesta de error 400 (Usuario Duplicado u otros del Back)
-      if (error.response && error.response.status === 400) {
-        setErrorMsg(error.response.data?.detail || "Error en los datos enviados. Verifique si el correo ya existe.");
-      } else {
-        setErrorMsg("Ocurrió un error inesperado en el servidor clínico.");
-      }
+      setErrorMsg(error.response?.data?.detail || "Ocurrió un error en el servidor.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-999 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900 border border-gray-100 dark:border-gray-800 animate-fade-in">
-        
-        {/* Encabezado del Modal */}
-        <div className="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800 mb-4">
+    <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-lg rounded-2xl border border-gray-100 bg-white p-6 shadow-xl dark:border-gray-800 dark:bg-gray-900">
+        <div className="mb-4 flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
           <h4 className="text-lg font-semibold text-gray-900 dark:text-white">
-            {isEditing ? "📝 Editar Credenciales Clínicas" : "👤 Registrar Nuevo Personal"}
+            {isEditing ? "Editar usuario" : "Registrar nuevo usuario"}
           </h4>
-          <button 
-            type="button"
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xl cursor-pointer"
-          >
-            ✕
-          </button>
+          <button type="button" onClick={onClose} className="text-xl text-gray-400 hover:text-gray-600">✕</button>
         </div>
 
-        {/* Alerta de Error */}
         {errorMsg && (
-          <div className="mb-4 rounded-xl bg-red-50 p-3.5 text-sm text-red-600 dark:bg-red-950/20 dark:text-red-400 font-medium">
+          <div className="mb-4 rounded-xl bg-red-50 p-3.5 text-sm font-medium text-red-600 dark:bg-red-950/20 dark:text-red-400">
             ⚠️ {errorMsg}
           </div>
         )}
 
-        {/* Formulario */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Nombre *
-              </label>
-              <input
-                type="text"
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
-                className="w-full rounded-xl border border-gray-300 bg-transparent px-4 py-2.5 text-sm outline-none focus:border-brand-500 dark:border-gray-700 dark:text-white"
-                placeholder="Ej. Juan"
-                required
-              />
+              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Nombre *</label>
+              <input type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} className={inputCls} required />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Apellido *
-              </label>
-              <input
-                type="text"
-                value={apellido}
-                onChange={(e) => setApellido(e.target.value)}
-                className="w-full rounded-xl border border-gray-300 bg-transparent px-4 py-2.5 text-sm outline-none focus:border-brand-500 dark:border-gray-700 dark:text-white"
-                placeholder="Ej. Pérez"
-                required
-              />
+              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Apellido *</label>
+              <input type="text" value={apellido} onChange={(e) => setApellido(e.target.value)} className={inputCls} required />
             </div>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Correo Electrónico *
-            </label>
+            <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Correo *</label>
             <input
               type="email"
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
-              disabled={isEditing} // El correo no se debería poder editar por integridad de la DB
-              className="w-full rounded-xl border border-gray-300 bg-transparent px-4 py-2.5 text-sm outline-none focus:border-brand-500 dark:border-gray-700 dark:text-white disabled:bg-gray-100 dark:disabled:bg-gray-800"
-              placeholder="medico@pharmagnostic.com"
+              disabled={isEditing}
+              className={inputCls}
+              placeholder="usuario@pharmagnostic.local"
               required
             />
           </div>
 
           {!isEditing && (
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Contraseña Inicial *
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl border border-gray-300 bg-transparent px-4 py-2.5 text-sm outline-none focus:border-brand-500 dark:border-gray-700 dark:text-white"
-                placeholder="••••••••"
-                required={!isEditing}
-              />
+              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Contraseña inicial *</label>
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} placeholder="Mínimo 8 caracteres" required />
             </div>
           )}
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Rol Institucional (A-19)
-            </label>
-            <select
-              value={idRol}
-              onChange={(e) => setIdRol(Number(e.target.value))}
-              className="w-full rounded-xl border border-gray-300 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm outline-none focus:border-brand-500 dark:border-gray-700 dark:text-white cursor-pointer"
-            >
-              {/* 💡 MAPEO DINÁMICO: Itera sobre los roles reales que configuraste en tu pgAdmin */}
+            <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Rol institucional</label>
+            <select value={idRol} onChange={(e) => setIdRol(Number(e.target.value))} className={inputCls}>
               {roles.map((rol) => (
-                <option key={rol.id} value={rol.id}>
+                <option key={rol.id_rol} value={rol.id_rol}>
                   {rol.nombre.charAt(0).toUpperCase() + rol.nombre.slice(1)}
                 </option>
               ))}
             </select>
           </div>
 
-          {/* Botones de Acción */}
-          <div className="flex justify-end gap-3 border-t border-gray-100 pt-4 dark:border-gray-800 mt-5">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 cursor-pointer"
-            >
+          {requiereLicencia && (
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">N° de licencia *</label>
+              <input type="text" value={numeroLicencia} onChange={(e) => setNumeroLicencia(e.target.value)} className={inputCls} placeholder="Ej. MED-2026-001" />
+            </div>
+          )}
+
+          {!isEditing && esPaciente && (
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">CI del paciente a vincular *</label>
+              <input type="text" value={ciPaciente} onChange={(e) => setCiPaciente(e.target.value)} className={inputCls} placeholder="CI de un paciente ya registrado" />
+            </div>
+          )}
+
+          <div className="mt-5 flex justify-end gap-3 border-t border-gray-100 pt-4 dark:border-gray-800">
+            <button type="button" onClick={onClose} disabled={isSubmitting} className="rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
               Cancelar
             </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-700 transition-colors disabled:opacity-50 cursor-pointer"
-            >
-              {isSubmitting ? "Procesando..." : isEditing ? "Guardar Cambios" : "Registrar"}
+            <button type="submit" disabled={isSubmitting} className="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+              {isSubmitting ? "Procesando…" : isEditing ? "Guardar cambios" : "Registrar"}
             </button>
           </div>
         </form>

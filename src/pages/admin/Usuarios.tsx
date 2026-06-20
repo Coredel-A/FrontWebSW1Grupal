@@ -34,7 +34,7 @@ const Usuarios: React.FC = () => {
       await usuariosApi.toggleEstado(id);
       // Actualización reactiva local sin recargar toda la lista
       setUsuarios((prev) =>
-        prev.map((user) => (user.id === id ? { ...user, activo: !user.activo } : user))
+        prev.map((user) => (user.id_usuario === id ? { ...user, activo: !user.activo } : user))
       );
     } catch (error) {
       console.error("Error al cambiar estado del usuario:", error);
@@ -87,14 +87,14 @@ const Usuarios: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
               {usuarios.map((item) => (
-                <tr key={item.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
+                <tr key={item.id_usuario} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
                   <td className="px-5 py-4 font-medium text-gray-900 dark:text-white">
                     {item.nombre} {item.apellido}
                   </td>
                   <td className="px-5 py-4">{item.correo}</td>
                   <td className="px-5 py-4">
                     <span className="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
-                      {item.rol.nombre || `Rol #${item.id_rol}`}
+                      {item.rol.nombre}
                     </span>
                   </td>
                   <td className="px-5 py-4 font-mono text-xs">{item.numero_licencia || "N/A"}</td>
@@ -118,7 +118,7 @@ const Usuarios: React.FC = () => {
                       Editar
                     </button>
                     <button
-                      onClick={() => handleToggleEstado(item.id, item.nombre)}
+                      onClick={() => handleToggleEstado(item.id_usuario, item.nombre)}
                       className={`font-medium text-xs cursor-pointer ${
                         item.activo ? "text-red-600 hover:text-red-700" : "text-green-600 hover:text-green-700"
                       }`}
